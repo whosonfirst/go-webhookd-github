@@ -9,19 +9,13 @@ import (
 	"regexp"
 	"strconv"
 
-	gogithub "github.com/google/go-github/v88/github"
+	gogithub "github.com/google/go-github/v93/github"
 	"github.com/whosonfirst/go-webhookd/v4"
 	"github.com/whosonfirst/go-webhookd/v4/transformation"	
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := transformation.RegisterTransformation(ctx, "githubrepo", NewGitHubRepoTransformation)
-
-	if err != nil {
-		panic(err)
-	}
+	transformation.MustRegisterTransformation(context.Background(), "githubrepo", NewGitHubRepoTransformation)
 }
 
 // see also: https://github.com/whosonfirst/go-whosonfirst-updated/issues/8

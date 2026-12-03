@@ -6,7 +6,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	gogithub "github.com/google/go-github/v88/github"
+	
+	gogithub "github.com/google/go-github/v93/github"
 )
 
 // GenerateSignature() generates a GitHub-compatiable signature derived from 'body' and 'secret'.

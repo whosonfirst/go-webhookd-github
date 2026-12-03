@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strconv"
 
-	gogithub "github.com/google/go-github/v88/github"
+	gogithub "github.com/google/go-github/v93/github"
 	"github.com/whosonfirst/go-webhookd/v4"
 	"github.com/whosonfirst/go-webhookd/v4/transformation"	
 )

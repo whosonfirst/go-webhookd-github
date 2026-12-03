@@ -5,12 +5,12 @@ package main
 import (
 	"context"
 	"fmt"
-	"github.com/sfomuseum/go-flags/flagset"
 	"log"
 	"os"
 
 	_ "github.com/whosonfirst/go-webhookd-github/v4"
 
+	"github.com/sfomuseum/go-flags/flagset"	
 	"github.com/whosonfirst/go-webhookd/v4/config"
 	"github.com/whosonfirst/go-webhookd/v4/daemon"	
 )

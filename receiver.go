@@ -14,19 +14,13 @@ import (
 	"net/http"
 	"net/url"
 
-	gogithub "github.com/google/go-github/v88/github"
+	gogithub "github.com/google/go-github/v93/github"
 	"github.com/whosonfirst/go-webhookd/v4"
 	"github.com/whosonfirst/go-webhookd/v4/receiver"	
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := receiver.RegisterReceiver(ctx, "github", NewGitHubReceiver)
-
-	if err != nil {
-		panic(err)
-	}
+	receiver.MustRegisterReceiver(context.Background(), "github", NewGitHubReceiver)
 }
 
 // GitHubReceiver implements the `webhookd.WebhookReceiver` interface for receiving webhook messages from GitHub.
