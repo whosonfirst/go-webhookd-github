@@ -9,7 +9,7 @@ import (
 func TestGenerateSignature(t *testing.T) {
 
 	secret := "s33kret"
-	expected_sig := "sha1=3f9dc35631573aa328f0ea9c09849883859151c8"
+	expected_sig := "sha256=950f6a1d4e532188cb250a0d71994faa70de7f8435a77329e53623452e490575"
 
 	msg := "fixtures/events/push.json"
 	fh, err := os.Open(msg)

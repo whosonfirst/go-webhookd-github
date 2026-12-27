@@ -2,7 +2,7 @@ package github
 
 import (
 	"crypto/hmac"
-	"crypto/sha1"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -10,16 +10,17 @@ import (
 	gogithub "github.com/google/go-github/v93/github"
 )
 
-// GenerateSignature() generates a GitHub-compatiable signature derived from 'body' and 'secret'.
+// GenerateSignature() generates a GitHub-compatiable signature derived from 'body' and 'secret', in the form
+// used by the `X-Hub-Signature-256` header.
 func GenerateSignature(body string, secret string) (string, error) {
 
-	mac := hmac.New(sha1.New, []byte(secret))
+	mac := hmac.New(sha256.New, []byte(secret))
 	mac.Write([]byte(body))
 
 	sum := mac.Sum(nil)
 	enc := hex.EncodeToString(sum)
 
-	sig := fmt.Sprintf("sha1=%s", enc)
+	sig := fmt.Sprintf("sha256=%s", enc)
 
 	return sig, nil
 }

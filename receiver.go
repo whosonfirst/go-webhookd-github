@@ -61,7 +61,7 @@ func NewGitHubReceiver(ctx context.Context, uri string) (webhookd.WebhookReceive
 }
 
 // Receive() returns the body of the message in 'req'. It ensures that messages are sent as HTTP `POST` requests,
-// that both `X-GitHub-Event` and `X-Hub-Signature` headers are present, that message body produces a valid signature
+// that both `X-GitHub-Event` and `X-Hub-Signature-256` headers are present, that message body produces a valid signature
 // using the secret used to create 'wh' and, if necessary, that the message is associated with the branch used to
 // create 'wh'.
 func (wh GitHubReceiver) Receive(ctx context.Context, req *http.Request) ([]byte, *webhookd.WebhookError) {
@@ -93,12 +93,12 @@ func (wh GitHubReceiver) Receive(ctx context.Context, req *http.Request) ([]byte
 		return nil, err
 	}
 
-	sig := req.Header.Get("X-Hub-Signature")
+	sig := req.Header.Get(gogithub.SHA256SignatureHeader)
 
 	if sig == "" {
 
 		code := http.StatusForbidden
-		message := "Missing X-Hub-Signature required for HMAC verification"
+		message := "Missing X-Hub-Signature-256 required for HMAC verification"
 
 		err := &webhookd.WebhookError{Code: code, Message: message}
 		return nil, err
