@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
-	"regexp"
 	"strconv"
 
 	gogithub "github.com/google/go-github/v93/github"
@@ -42,10 +41,10 @@ type GitHubCommitsTransformation struct {
 	prepend_message bool
 	// A boolean flag signaling the commit author should be prepended to the top of the final output in the form of '#author {COMMIT_AUTHOR}'
 	prepend_author bool
-	// An optional regular expression that will be compared to the commit message; if it matches the transformer will return an error with code `webhookd.HaltEvent`
-	halt_on_message *regexp.Regexp
-	// An optional regular expression that will be compared to the commit author; if it matches the transformer will return an error with code `webhookd.HaltEvent`
-	halt_on_author *regexp.Regexp
+	// Repeatable regular expressions for the commit message. Any match returns `webhookd.HaltEvent`.
+	halt_on_message haltPatterns
+	// Repeatable regular expressions for the commit author. Any match returns `webhookd.HaltEvent`.
+	halt_on_author haltPatterns
 }
 
 // NewGitHubCommitsTransformation() creates a new `GitHubCommitsTransformation` instance, configured by 'uri'
@@ -59,8 +58,8 @@ type GitHubCommitsTransformation struct {
 // * `?exclude_deletions` An optional boolean value to exclude deleted files from the final output.
 // * `?prepend_message` An optional boolean value to prepend the commit message to the final output. This takes the form of '#message,{COMMIT_MESSAGE},'
 // * `?prepend_author` An optional boolean value to prepend the name of the commit author to the final output. This takes the form of '#author,{COMMIT_AUTHOR},'
-// * `?halt_on_message` An optional regular expression that will be compared to the commit message; if it matches the transformer will return an error with code `webhookd.HaltEvent`
-// * `?halt_on_author` An optional regular expression that will be compared to the commit author; if it matches the transformer will return an error with code `webhookd.HaltEvent`
+// * `?halt_on_message` Repeatable regular expressions for the commit message. Any match returns `webhookd.HaltEvent`.
+// * `?halt_on_author` Repeatable regular expressions for the commit author. Any match returns `webhookd.HaltEvent`.
 func NewGitHubCommitsTransformation(ctx context.Context, uri string) (webhookd.WebhookTransformation, error) {
 
 	u, err := url.Parse(uri)
@@ -76,9 +75,6 @@ func NewGitHubCommitsTransformation(ctx context.Context, uri string) (webhookd.W
 	q_deletions := q.Get("exclude_deletions")
 	q_message := q.Get("prepend_message")
 	q_author := q.Get("prepend_author")
-
-	q_halt_on_message := q.Get("halt_on_message")
-	q_halt_on_author := q.Get("halt_on_author")
 
 	exclude_additions := false
 	exclude_modifications := false
@@ -150,26 +146,14 @@ func NewGitHubCommitsTransformation(ctx context.Context, uri string) (webhookd.W
 		prepend_author:       prepend_author,
 	}
 
-	if q_halt_on_message != "" {
-
-		r, err := regexp.Compile(q_halt_on_message)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to parse ?halt_on_message= parameter, %w", err)
-		}
-
-		p.halt_on_message = r
+	p.halt_on_message, err = parseHaltPatterns(q, "halt_on_message")
+	if err != nil {
+		return nil, err
 	}
 
-	if q_halt_on_author != "" {
-
-		r, err := regexp.Compile(q_halt_on_author)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to parse ?halt_on_author= parameter, %w", err)
-		}
-
-		p.halt_on_author = r
+	p.halt_on_author, err = parseHaltPatterns(q, "halt_on_author")
+	if err != nil {
+		return nil, err
 	}
 
 	return &p, nil
@@ -195,12 +179,8 @@ func (p *GitHubCommitsTransformation) Transform(ctx context.Context, body []byte
 		return nil, err
 	}
 
-	if p.halt_on_message != nil && p.halt_on_message.MatchString(*event.HeadCommit.Message) {
-		err := &webhookd.WebhookError{Code: webhookd.HaltEvent, Message: "Halt"}
-		return nil, err
-	}
-
-	if p.halt_on_author != nil && p.halt_on_author.MatchString(*event.HeadCommit.Author.Name) {
+	head := event.GetHeadCommit()
+	if p.halt_on_message.match(head.GetMessage()) || p.halt_on_author.match(head.GetAuthor().GetName()) {
 		err := &webhookd.WebhookError{Code: webhookd.HaltEvent, Message: "Halt"}
 		return nil, err
 	}
